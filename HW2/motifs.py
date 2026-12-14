@@ -54,6 +54,37 @@ def kmer_probability(pattern: str, profile: dict[str, list[float]]) -> float:
 
     return probability
 
-# profile = profile_with_pseudocounts(["ATG", "ACG", "ATC"], 3)
+profile = profile_with_pseudocounts(["ATG", "ACG", "ATC"], 3)
 # print(kmer_probability("ATG", profile))
 # print(kmer_probability("GGG", profile))
+
+def random_motifs(dna: list[str], k: int, rng: random.Random) -> list[str]:
+    motifs = []
+
+    for sequence in dna:
+        i = rng.randint(0, len(sequence) - k)
+        motifs.append(sequence[i:i + k])
+
+    return motifs
+
+# dna = ["ACGTAC", "TTGCAT", "AGCTGA"]
+rng = random.Random(42)
+# print(random_motifs(dna, 3, rng))
+
+def profile_randomly_generated_kmer(text: str, k: int, profile: dict[str, list[float]], rng: random.Random) -> str:
+    kmers = []
+    weights = []
+
+    # получаем все k-меры и их веса
+    for i in range(len(text) - k + 1):
+        pattern = text[i:i + k]
+        kmers.append(pattern)
+        weights.append(kmer_probability(pattern, profile))
+
+    result = rng.choices(kmers, weights=weights, k=1)
+
+    return result[0]
+
+# сид и profile заданы раньше
+# for i in range(10):
+    # print(profile_randomly_generated_kmer("ATGACGATC", 3, profile, rng))
