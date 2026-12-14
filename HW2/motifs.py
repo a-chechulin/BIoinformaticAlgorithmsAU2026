@@ -88,3 +88,50 @@ def profile_randomly_generated_kmer(text: str, k: int, profile: dict[str, list[f
 # сид и profile заданы раньше
 # for i in range(10):
     # print(profile_randomly_generated_kmer("ATGACGATC", 3, profile, rng))
+
+def gibbs_sampler(dna: list[str], k: int, n_iterations: int, rng: random.Random) -> list[str]:
+    motifs = random_motifs(dna, k, rng)
+    best_motifs = motifs.copy()
+
+    for iteration in range(n_iterations):
+        # выбираем случайный мотив
+        i = rng.randint(0, len(dna) - 1)
+
+        # исключаем его из набора для построения профиля
+        other_motifs = motifs[:i] + motifs[i + 1:]
+        profile = profile_with_pseudocounts(other_motifs, k)
+
+        # заменяем выбранный
+        motifs[i] = profile_randomly_generated_kmer(dna[i], k, profile, rng)
+
+        # берём лучший набор
+        if score(motifs) < score(best_motifs):
+            best_motifs = motifs.copy()
+
+    return best_motifs
+
+# motifs = ["ATG", "ACG", "TCA", "ATC", "ATG"]
+# i = 2
+# print(motifs[:i] + motifs[i + 1:])
+
+def repeated_gibbs_sampler(dna: list[str], k: int, n_iterations: int, n_restarts: int, seed: int) -> tuple[list[str], list[int]]:
+    rng = random.Random(seed)
+
+    best_motifs = []
+    scores = []
+
+    for i in range(n_restarts):
+        motifs = gibbs_sampler(dna, k, n_iterations, rng)
+        current_score = score(motifs)
+        scores.append(current_score)
+
+        if i == 0 or current_score < score(best_motifs):
+            best_motifs = motifs.copy()
+
+    return best_motifs, scores
+
+dna = ["ATGCCG", "GATGTC", "CGATGA"]
+best_motifs, scores = repeated_gibbs_sampler(dna, 3, 200, 30, 42)
+print(best_motifs)
+print(score(best_motifs))
+print(scores)
